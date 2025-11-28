@@ -11,6 +11,7 @@
     "build": "tsc && chmod 755 dist/index.js",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
+    "list-models": "tsx scripts/list-models.ts",
     "prepare": "npm run build",
     "format": "prettier --write .",
     "lint": "eslint \"**/*.{js,ts}\" --fix"
@@ -30,9 +31,9 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@google/genai": "^0.10.0",
+    "@google/genai": "^1.30.0",
     "@modelcontextprotocol/sdk": "^1.10.2",
-    "zod": "^3.22.4"
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@types/node": "^20.10.5",
@@ -42,6 +43,6 @@
     "typescript": "^5.3.3"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   }
 }

@@ -368,6 +368,49 @@ npm run dev
 
 # Run with verbose logging
 npm run dev -- --verbose
+
+# List all available gemini models
+npm run list-models
+```
+
+### Local Development Installation
+
+to use your local development build with claude code:
+
+1. build the project:
+```bash
+npm install
+npm run build
+```
+
+2. add to your claude code configuration at `~/.config/claude/settings.json`:
+```json
+{
+  "mcpServers": {
+    "gemini": {
+      "command": "node",
+      "args": ["/path/to/gemini-mcp/dist/index.js"],
+      "env": {
+        "GEMINI_API_KEY": "your-api-key-here"
+      }
+    }
+  }
+}
+```
+
+3. restart claude code and enable the server:
+```
+/mcp use gemini
+```
+
+4. verify installation:
+```
+/mcp list
+```
+
+after making code changes, rebuild and restart claude code to test:
+```bash
+npm run build
 ```
 
 ## License

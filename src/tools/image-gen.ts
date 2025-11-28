@@ -1,13 +1,13 @@
 /**
  * Image Generation Tool - Proxy for text-to-image capabilities
- * 
+ *
  * This tool provides a proxy for image generation capabilities.
  * Note: Actual image generation depends on Claude's rendering capabilities.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { generateWithGeminiPro } from "../gemini-client.js";
+import { generateWithGeminiPro, generateWithModel } from "../gemini-client.js";
 
 /**
  * Register image generation tools with the MCP server
@@ -16,13 +16,14 @@ export function registerImageGenTool(server: McpServer): void {
   server.tool(
     "gemini-image-prompt",
     {
-      description: z.string().describe("Description of the image to generate"),
-      style: z.string().optional().describe("The artistic style for the image"),
-      mood: z.string().optional().describe("The mood or atmosphere of the image"),
-      details: z.string().optional().describe("Additional details to include")
+      description: z.string().describe("description of the image to generate"),
+      style: z.string().optional().describe("the artistic style for the image"),
+      mood: z.string().optional().describe("the mood or atmosphere of the image"),
+      details: z.string().optional().describe("additional details to include"),
+      modelName: z.string().optional().describe("specific model name to use (e.g. 'gemini-2.5-pro', 'gemini-3-pro-preview')")
     },
-    async ({ description, style, mood, details }) => {
-      console.log(`Generating image prompt for: ${description}`);
+    async ({ description, style, mood, details, modelName }) => {
+      console.log(`generating image prompt for: ${description} using ${modelName || 'default pro model'}`);
       
       try {
         const prompt = `
@@ -40,20 +41,22 @@ Format your response as follows:
 3. Technical suggestions (like camera angle, lighting, etc.)
 4. Style references that would work well
 
-Use detail-rich, vivid language that generative AI image models would respond well to.
+use detail-rich, vivid language that generative ai image models would respond well to.
 `;
 
-        const response = await generateWithGeminiPro(prompt);
-        
+        const response = modelName
+          ? await generateWithModel(prompt, modelName)
+          : await generateWithGeminiPro(prompt);
+
         return {
-          content: [{ 
-            type: "text", 
-            text: response 
+          content: [{
+            type: "text",
+            text: response
           }]
         };
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error(`Error generating image prompt: ${errorMessage}`);
+        console.error(`error generating image prompt: ${errorMessage}`);
         
         return {
           content: [{ 

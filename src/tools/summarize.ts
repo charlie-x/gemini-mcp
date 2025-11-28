@@ -1,12 +1,12 @@
 /**
  * Summarize Tool - Provides content summarization using Gemini models
- * 
+ *
  * This tool allows summarizing long text content at different levels of detail.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { generateWithGeminiFlash } from "../gemini-client.js";
+import { generateWithGeminiFlash, generateWithModel } from "../gemini-client.js";
 
 /**
  * Register summarization tools with the MCP server
@@ -15,12 +15,13 @@ export function registerSummarizeTool(server: McpServer): void {
   server.tool(
     "gemini-summarize",
     {
-      content: z.string().describe("The content to summarize"),
-      length: z.enum(["brief", "moderate", "detailed"]).default("moderate").describe("The desired summary length"),
-      format: z.enum(["paragraph", "bullet-points", "outline"]).default("paragraph").describe("The output format")
+      content: z.string().describe("the content to summarize"),
+      length: z.enum(["brief", "moderate", "detailed"]).default("moderate").describe("the desired summary length"),
+      format: z.enum(["paragraph", "bullet-points", "outline"]).default("paragraph").describe("the output format"),
+      modelName: z.string().optional().describe("specific model name to use (e.g. 'gemini-2.5-flash', 'gemini-2.5-pro')")
     },
-    async ({ content, length, format }) => {
-      console.log(`Summarizing content (${length}, ${format})`);
+    async ({ content, length, format, modelName }) => {
+      console.log(`summarizing content (${length}, ${format}) using ${modelName || 'default flash model'}`);
       
       try {
         // Configure length parameters
@@ -54,27 +55,29 @@ export function registerSummarizeTool(server: McpServer): void {
         }
         
         const prompt = `
-Summarize the following content in ${wordCount}. ${formatInstructions}
+summarize the following content in ${wordCount}. ${formatInstructions}
 
-Focus on capturing the most important information, main arguments, and key conclusions.
+focus on capturing the most important information, main arguments, and key conclusions.
 
-Content to summarize:
+content to summarize:
 """
 ${content}
 """
 `;
 
-        const response = await generateWithGeminiFlash(prompt);
-        
+        const response = modelName
+          ? await generateWithModel(prompt, modelName)
+          : await generateWithGeminiFlash(prompt);
+
         return {
-          content: [{ 
-            type: "text", 
-            text: response 
+          content: [{
+            type: "text",
+            text: response
           }]
         };
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error(`Error summarizing content: ${errorMessage}`);
+        console.error(`error summarizing content: ${errorMessage}`);
         
         return {
           content: [{ 

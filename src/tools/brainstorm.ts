@@ -1,12 +1,12 @@
 /**
  * Brainstorm Tool - Enables automatic collaborative brainstorming between Claude and Gemini
- * 
+ *
  * This tool facilitates multi-round collaborative planning until consensus is reached.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { generateWithGeminiPro } from "../gemini-client.js";
+import { generateWithGeminiPro, generateWithModel } from "../gemini-client.js";
 import { logger } from "../utils/logger.js";
 
 interface Round {
@@ -23,12 +23,13 @@ export function registerBrainstormTool(server: McpServer): void {
   server.tool(
     "gemini-brainstorm",
     {
-      prompt: z.string().describe("The problem statement or query to brainstorm about"),
-      maxRounds: z.number().int().min(1).max(5).default(3).describe("Maximum number of brainstorming rounds"),
-      claudeThoughts: z.string().describe("Claude's initial thoughts on the problem")
+      prompt: z.string().describe("the problem statement or query to brainstorm about"),
+      maxRounds: z.number().int().min(1).max(5).default(3).describe("maximum number of brainstorming rounds"),
+      claudeThoughts: z.string().describe("claude's initial thoughts on the problem"),
+      modelName: z.string().optional().describe("specific model name to use (e.g. 'gemini-2.5-pro', 'gemini-3-pro-preview')")
     },
-    async ({ prompt, maxRounds = 3, claudeThoughts }) => {
-      logger.info(`Starting consensus-building brainstorm with Gemini: ${prompt.substring(0, 50)}...`);
+    async ({ prompt, maxRounds = 3, claudeThoughts, modelName }) => {
+      logger.info(`starting consensus-building brainstorm with gemini using ${modelName || 'default pro model'}: ${prompt.substring(0, 50)}...`);
 
       try {
         // Set up conversation tracking
@@ -62,7 +63,9 @@ End your response with a "Consensus Score" from 1-10 indicating how aligned you 
 Format this as: "Consensus Score: [NUMBER]"
 `;
 
-        const geminiFirstResponse = await generateWithGeminiPro(firstRoundPrompt);
+        const geminiFirstResponse = modelName
+          ? await generateWithModel(firstRoundPrompt, modelName)
+          : await generateWithGeminiPro(firstRoundPrompt);
         
         // Extract consensus score 
         const consensusMatch = geminiFirstResponse.match(/Consensus Score:\s*(\d+)/i);
@@ -120,7 +123,9 @@ End your response with a "Consensus Score" from 1-10:
 Format: "Consensus Score: [NUMBER]"
 `;
 
-          const simulatedClaudeResponse = await generateWithGeminiPro(simulateClaudePrompt);
+          const simulatedClaudeResponse = modelName
+            ? await generateWithModel(simulateClaudePrompt, modelName)
+            : await generateWithGeminiPro(simulateClaudePrompt);
           
           // Extract consensus score
           const claudeConsensusMatch = simulatedClaudeResponse.match(/Consensus Score:\s*(\d+)/i);
@@ -156,7 +161,9 @@ End your response with a "Consensus Score" from 1-10:
 Format: "Consensus Score: [NUMBER]"
 `;
 
-          const geminiResponse = await generateWithGeminiPro(geminiFollowUpPrompt);
+          const geminiResponse = modelName
+            ? await generateWithModel(geminiFollowUpPrompt, modelName)
+            : await generateWithGeminiPro(geminiFollowUpPrompt);
           
           // Extract consensus score
           const geminiConsensusMatch = geminiResponse.match(/Consensus Score:\s*(\d+)/i);
@@ -208,7 +215,9 @@ Create a comprehensive synthesis that Claude can implement:
 Your synthesis should be structured, thorough, and ready for Claude to implement.
 `;
 
-        const finalSynthesis = await generateWithGeminiPro(synthesisPrompt);
+        const finalSynthesis = modelName
+          ? await generateWithModel(synthesisPrompt, modelName)
+          : await generateWithGeminiPro(synthesisPrompt);
         
         // Format the conversation history
         const conversationHistory = rounds.map(round => `
